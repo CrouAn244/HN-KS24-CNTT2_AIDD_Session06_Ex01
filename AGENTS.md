@@ -7,7 +7,7 @@
 3. Danh sách phòng và lịch dùng thẻ, không dùng bảng; ở chiều rộng 390px không tràn ngang và các nút vẫn bấm được.
 4. Hủy lịch phải lưu trạng thái `cancelled`, giữ nguyên bản ghi và hiển thị thẻ “Đã hủy” sau khi tải lại; không hiện nút hủy trên thẻ đó.
 5. Trước khi hủy phải hỏi xác nhận bằng tiếng Việt; chọn quay lại không thay đổi lịch.
-6. Tất cả thông báo thành công, lỗi, trạng thái rỗng và xác nhận của app dùng tiếng Việt.
+6. Tất cả thông báo thành công, lỗi, trạng thái rỗng và xác nhận của app dùng tiếng Việt; không phụ thuộc locale trình duyệt. Ca tái hiện bắt buộc: mở Đặt phòng, để trống Nội dung rồi bấm Đặt phòng phải báo lỗi tiếng Việt (không hiện “Please fill out this field.”); kiểm tra thêm ngày/giờ trống hoặc sai và không gửi ngày cũ khi trường Ngày đang không hợp lệ.
 7. Phòng chỉ để xem và chọn đặt; không thêm nút hoặc chức năng thêm, sửa, xóa phòng.
 8. Người dùng hiện tại luôn là Nam; “Lịch của tôi” chỉ chứa lịch của Nam, không làm màn đăng nhập hay bộ chọn người dùng.
 9. Không chép lịch, tên người hoặc ảnh giả từ mockup vào dữ liệu; lịch mới phải đến từ thao tác đặt thật và dữ liệu API.

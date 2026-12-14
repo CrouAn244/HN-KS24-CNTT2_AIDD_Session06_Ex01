@@ -1,14 +1,16 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import BookingForm from './BookingForm.jsx';
-import {api, DateField, today, formatDate} from './shared.jsx';
+import {api, DateField, today, formatDate, parseDate} from './shared.jsx';
 import './styles.css';
 
 function App() {
   const [page, setPage] = useState('book');
   const [rooms, setRooms] = useState([]);
   const [bookings, setBookings] = useState([]);
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(formatDate(today()));
+  const selectedDate = parseDate(date);
+  const cancelTrigger = useRef(null);
   const [selection, setSelection] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -27,6 +29,9 @@ function App() {
     finally { setLoading(false); }
   };
   useEffect(() => { refresh(); }, []);
+  useEffect(() => {
+    if (!pending) cancelTrigger.current?.focus();
+  }, [pending]);
   const navigate = (next) => { setPage(next); setMessage(''); };
   const cancel = async () => {
     setCancelling(true);
@@ -51,13 +56,13 @@ function App() {
       {loading && <p role="status">Đang tải dữ liệu…</p>}
       {page === 'book' && <BookingForm rooms={rooms} selection={selection} onBooked={refresh} />}
       {page === 'rooms' && <>
-        <DateField label="Ngày" value={date} onChange={setDate} />
+        <DateField label="Ngày" value={date} onChange={setDate} error={!selectedDate ? 'Vui lòng nhập ngày hợp lệ theo dạng dd/mm/yyyy.' : undefined} />
         <div className="cards">{rooms.map(room => {
-          const occupied = bookings.filter(booking => booking.room_id === room.id && booking.date === date && booking.status !== 'cancelled');
+          const occupied = bookings.filter(booking => booking.room_id === room.id && booking.date === selectedDate && booking.status !== 'cancelled');
           return <article className="card" key={room.id}>
             <h2>{room.name}</h2><p>Sức chứa: {room.capacity} người</p>
-            {occupied.length ? <ul className="slots">{occupied.map(booking => <li key={booking.id}>{booking.start_time}–{booking.end_time} đã đặt</li>)}</ul> : <p>Còn trống cả ngày</p>}
-            <button onClick={() => {setSelection({roomId: String(room.id), date}); navigate('book');}}>Đặt phòng này</button>
+            {!selectedDate ? <p>Chọn ngày hợp lệ để xem giờ đã đặt.</p> : occupied.length ? <ul className="slots">{occupied.map(booking => <li key={booking.id}>{booking.start_time}–{booking.end_time} đã đặt</li>)}</ul> : <p>Còn trống cả ngày</p>}
+            <button disabled={!selectedDate} onClick={() => {setSelection({roomId: String(room.id), date: selectedDate}); navigate('book');}}>Đặt phòng này</button>
           </article>;
         })}</div>
         {!loading && !error && rooms.length === 0 && <p>Chưa có phòng họp.</p>}
@@ -66,12 +71,22 @@ function App() {
         <div className="cards">{bookings.filter(booking => booking.owner === 'Nam').map(booking => <article className="card" key={booking.id}>
           <h2>{booking.title}</h2><p>{booking.room_name}</p><p>{formatDate(booking.date)} · {booking.start_time}–{booking.end_time}</p>
           <span className={`badge ${booking.status === 'cancelled' ? 'cancelled' : ''}`}>{booking.status === 'cancelled' ? 'Đã hủy' : 'Đã đặt'}</span>
-          {booking.status !== 'cancelled' && <div><button className="secondary" onClick={() => setPending(booking)}>Hủy lịch</button></div>}
+          {booking.status !== 'cancelled' && <div><button className="secondary" onClick={event => {cancelTrigger.current = event.currentTarget; setPending(booking);}}>Hủy lịch</button></div>}
         </article>)}</div>
         {!loading && !error && !bookings.some(booking => booking.owner === 'Nam') && <p>Bạn chưa có lịch đặt phòng.</p>}
       </>}
     </main>
-    {pending && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+    {pending && <div className="modal-backdrop"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="cancel-title" onKeyDown={event => {
+      if (event.key === 'Escape' && !cancelling) {event.preventDefault(); setPending(null);}
+      if (event.key === 'Tab') {
+        const buttons = [...event.currentTarget.querySelectorAll('button:not(:disabled)')];
+        if (!buttons.length) {event.preventDefault(); return;}
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        if (event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
+        else if (!event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
+      }
+    }}>
       <h2 id="cancel-title">Xác nhận hủy lịch</h2><p>Bạn có muốn hủy lịch “{pending.title}” vào ngày {formatDate(pending.date)}, {pending.start_time}–{pending.end_time}?</p>
       <div className="actions"><button className="secondary" autoFocus disabled={cancelling} onClick={() => setPending(null)}>Quay lại</button><button disabled={cancelling} onClick={cancel}>{cancelling ? 'Đang hủy…' : 'Xác nhận hủy'}</button></div>
     </section></div>}

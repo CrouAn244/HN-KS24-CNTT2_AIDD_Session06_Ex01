@@ -38,3 +38,5 @@ input, select { display: block; margin-top: 6px; padding: 10px 12px; border: 1px
   .cards { grid-template-columns: 1fr; }
   h1 { font-size: 28px; }
 }
+.field-error { display: block; color: #b3121b; font-size: 14px; margin-top: 6px; }
+[aria-invalid="true"] { border-color: #b3121b; }

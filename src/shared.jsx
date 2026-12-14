@@ -1,20 +1,10 @@
-export const today = () => {
-  const date = new Date();
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-};
-export const formatDate = (date) => date.split('-').reverse().join('/');
-export const parseDate = (value) => {
-  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(value)) return '';
-  const iso = value.split('/').reverse().join('-');
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === iso ? iso : '';
-};
-export function DateField({label, value, onChange}) {
-  return <label>{label}<input key={value} type="text" inputMode="numeric" defaultValue={formatDate(value)} placeholder="dd/mm/yyyy" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" required onChange={event => {
-    const date = parseDate(event.target.value);
-    event.target.setCustomValidity(date ? '' : 'Nhập ngày hợp lệ theo dạng dd/mm/yyyy');
-    if (date) onChange(date);
-  }} /></label>;
+import {useId} from 'react';
+export {today, formatDate, parseDate} from './validation.js';
+export function DateField({label, value, onChange, error}) {
+  const id = useId();
+  return <label>{label}<input type="text" inputMode="numeric" value={value} placeholder="dd/mm/yyyy" required aria-invalid={Boolean(error)} aria-describedby={error ? id : undefined} onChange={event => onChange(event.target.value)} />
+    {error && <span id={id} className="field-error">{error}</span>}
+  </label>;
 }
 export async function api(path, options = {}) {
   let response;
